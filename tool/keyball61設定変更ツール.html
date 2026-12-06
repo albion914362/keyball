@@ -848,8 +848,8 @@ input[type=text]:focus { border-color: var(--accent); }
         <select id="rgb-mode" onchange="render()"></select>
       </div>
       <div class="ll-note">
-        ⚠ の付いたエフェクトは、今の設定ではファームに入っていないものです。選ぶとファームに追加され、横の（約○B）くらい書き込み容量が増えます。<br>
-        ⚠ の付いていないものは、すでにファームに入っている（どこかで選んでいる）ので、選んでも容量は増えません（（約○B）は大きさの目安で、すでに容量に含まれています）。
+        RP2040 版は、LED エフェクト44種類がすべてファームに入っています（keymaps/albion/config_rp2040.h）。どれを選んでも容量は増えません。<br>
+        L3 の LED 切り替えキー（RGB_MOD）で、44種類と自作の「左右で色が変わるリアクティブ」を順に切り替えられます。
       </div>
     </div>
   </div>
@@ -915,9 +915,8 @@ input[type=text]:focus { border-color: var(--accent); }
         「通常」は上の基本設定（L3 の LED キーで変えた内容を含む）のまま光ります。<br>
         複数のレイヤーが同時に有効なときは、番号の大きいレイヤーの設定が使われます。<br>
         色はキーボード側で HSV（0–255）に変換して使われ、明るさは「最大輝度」が上限です。<br>
-        ⚠ の付いたエフェクトは、今の設定ではファームに入っていないものです。選ぶとファームに追加され、横の（約○B）くらい書き込み容量が増えます。<br>
-        ⚠ の付いていないものは、すでにファームに入っている（どこかで選んでいる）ので、選んでも容量は増えません（（約○B）は大きさの目安で、すでに容量に含まれています）。<br>
-        増やしすぎて想定容量バーの空きがマイナスになると、ビルドが失敗します。
+        RP2040 版は、LED エフェクト44種類がすべてファームに入っています（keymaps/albion/config_rp2040.h）。どれを選んでも容量は増えません。<br>
+        L3 の LED 切り替えキー（RGB_MOD）で、44種類と自作の「左右で色が変わるリアクティブ」を順に切り替えられます。
       </div>
     </div>
   </div>
@@ -3350,7 +3349,7 @@ const LL_EFFECTS = [
 // エフェクトの <option> をグループ（<optgroup>）に分けて作る。prefix は value の前に付ける文字列。
 // noNormal のときは「通常」を入れない（デフォルトモード用）
 function llOptions(selected, prefix, noNormal) {
-  const opt = e => `<option value="${prefix}${e.v}"${e.v === selected ? ' selected' : ''}>${llLabel(e, e.v === selected)}</option>`;
+  const opt = e => `<option value="${prefix}${e.v}"${e.v === selected ? ' selected' : ''}>${llLabel(e)}</option>`;
   const groups = [...new Set(LL_EFFECTS.filter(e => e.g).map(e => e.g))];
   return (noNormal ? '' : LL_EFFECTS.filter(e => !e.g).map(opt).join('')) +
     groups.map(g => `<optgroup label="${g}">${LL_EFFECTS.filter(e => e.g === g).map(opt).join('')}</optgroup>`).join('');
@@ -3368,7 +3367,7 @@ let llState = [
   { m: '', h: 0, s: 0, v: 255 }, { m: 'SOLID_COLOR', h: 0, s: 0, v: 255 },
 ];
 
-// デフォルトモードの選択肢（レイヤー別と同じ一覧。⚠ は容量を使うもの）
+// デフォルトモードの選択肢（レイヤー別と同じ一覧）
 function initModeSelect() {
   const sel = document.getElementById('rgb-mode');
   if (!sel || sel.options.length) return;
@@ -3377,18 +3376,17 @@ function initModeSelect() {
 
 function llEffect(v) { return LL_EFFECTS.find(e => e.v === v); }
 
-// 選択肢の表示名。（約○B）はエフェクトの大きさの目安でいつも出す。⚠ は inUse（今の設定ですでにファームに入っている）でないときだけ
-function llLabel(e, inUse) {
-  const size = e.size || e.cost;
-  return `${e.cost && !inUse ? '⚠ ' : ''}${e.label}${size ? `（約${size}B）` : ''}`;
+// 選択肢の表示名。2026-12-07 RP2040 版はエフェクト44種類がすべてファームに入っている（config_rp2040.h）ので、
+// Pro Micro のころの「⚠（未収録）」と「（約○B）」は出さない。cost / size は Pro Micro での実測の記録として残す
+function llLabel(e) {
+  return e.label;
 }
 
-// デフォルトモード・レイヤー別 LED の選択肢の ⚠ を、今の設定に合わせて付け直す
-function llRefreshLabels(p) {
-  const used = new Set(['SOLID_COLOR', 'TYPING_HEATMAP', ...llExtraEffects(p)]);
+// デフォルトモード・レイヤー別 LED の選択肢の表示名を付け直す（RP2040 版は全部入りなので ⚠ は付かない）
+function llRefreshLabels() {
   document.querySelectorAll('#rgb-mode option, #ll-list select option').forEach(o => {
     const e = llEffect(o.value.replace(/^RGB_MATRIX_/, ''));
-    if (e && e.v) o.textContent = llLabel(e, used.has(e.v));
+    if (e && e.v) o.textContent = llLabel(e);
   });
 }
 
@@ -3447,16 +3445,7 @@ function llRefresh() {
   });
   const warn = document.getElementById('ll-warn');
   const msgs = [];
-  const p = snapProfile();
-  llRefreshLabels(p);
-  const est = sizeEstimate(p);
-  const ledCost = est.items.filter(it => it.led).reduce((a, it) => a + it.b, 0);
-  if (ledCost > 0) {
-    const extra = llExtraEffects(p);
-    msgs.push((extra.length ? `追加で有効にするエフェクト: ${extra.join(', ')}。` : '') +
-      `LED の設定で約 ${ledCost} バイト増えます（想定の空き ${(FLASH_APP_MAX - est.total).toLocaleString()} バイト）。` +
-      (est.total > FLASH_APP_MAX ? '<b>容量オーバーでビルドが失敗します。</b>' : ''));
-  }
+  llRefreshLabels();
   const rgbLayers = llState.map((st, i) => i).filter(i => llState[i].m && (layers[i] || []).some(k => /^RGB_/.test(k)));
   if (rgbLayers.length) {
     msgs.push(`L${rgbLayers.join(', L')} には LED 操作キーがあります。このレイヤーで LED キーを押すと、レイヤー用の設定がそのまま基本設定として保存されてしまうので「通常」がおすすめです。`);
@@ -3485,10 +3474,7 @@ function sizeEstimate(p) {
   const items = [];
   const rgb = ruleVal('tog-rgb') === 'yes';
   if (rgb) {
-    llExtraEffects(p).forEach(x => {
-      const e = llEffect(x);
-      items.push({ t: `エフェクト ${e ? e.label : x}`, b: e ? e.cost : 300, led: true });
-    });
+    // RP2040 版はエフェクト44種類が全部入り（SIZE_BASE に含まれる）なので、選んだエフェクトの分は足さない
     const cases = p.ll.filter(st => st.m).length;
     if (cases !== 1) items.push({ t: `レイヤー別 LED ${cases} 件（基準は 1 件）`, b: (cases - 1) * SIZE_DELTA.case, led: true });
   } else {
