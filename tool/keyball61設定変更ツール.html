@@ -684,7 +684,7 @@ input[type=text]:focus { border-color: var(--accent); }
 <nav class="sidebar" style="display:flex;flex-direction:column;">
   <div class="sidebar-logo">
     <div class="logo-title">⬡ keyball.cfg</div>
-    <div class="logo-sub">keyball61 / QMK firmware</div>
+    <div class="logo-sub">keyball61 / QMK firmware / RP2040</div>
   </div>
   <div class="nav-group-label">共通設定</div>
   <div class="nav-item active" onclick="show('mouse', this)">
@@ -724,7 +724,7 @@ input[type=text]:focus { border-color: var(--accent); }
     <span class="nav-dot"></span>GitHub でビルド
   </div>
   <div class="nav-item" onclick="show('flash', this)">
-    <span class="nav-dot"></span>書き込み (.hex)
+    <span class="nav-dot"></span>書き込み (.uf2)
   </div>
   <div class="nav-group-label">外部サイト</div>
   <a class="nav-item nav-link" href="https://remap-keys.app/configure" target="_blank" rel="noopener"
@@ -736,8 +736,8 @@ input[type=text]:focus { border-color: var(--accent); }
     <span class="nav-dot"></span>GitHub を開く<span class="nav-ext">↗</span>
   </a>
   <a class="nav-item nav-link" href="https://github.com/albion914362/keyball/actions" target="_blank" rel="noopener"
-     title="ビルドの結果と、できあがった .hex のダウンロード">
-    <span class="nav-dot"></span>GitHub Actions（.hex）<span class="nav-ext">↗</span>
+     title="ビルドの結果と、できあがった .uf2 のダウンロード">
+    <span class="nav-dot"></span>GitHub Actions（.uf2）<span class="nav-ext">↗</span>
   </a>
   <div style="flex:1"></div>
   <div class="import-section">
@@ -1204,7 +1204,7 @@ input[type=text]:focus { border-color: var(--accent); }
 <div id="page-ghbuild" class="page">
   <div class="page-header">
     <div class="page-title">// github build</div>
-    <div class="page-desc">今の設定のファイルをフォークに push し、GitHub Actions で QWERTY 用・大西用の .hex をビルドします</div>
+    <div class="page-desc">今の設定のファイルをフォークに push し、GitHub Actions で QWERTY 用・大西用の .uf2（RP2040 用）をビルドします</div>
   </div>
 
   <div class="card">
@@ -1246,9 +1246,10 @@ input[type=text]:focus { border-color: var(--accent); }
         <li>どれをビルドするかを選びます。この画面を開くと GitHub と見比べて、変えた側を自動で選んでおきます。</li>
         <li>共通設定（トラックボール・自動マウスレイヤー・機能スイッチ）を変えたときは両方に効くので、「両方」しか選べません。</li>
         <li>「push してビルド開始」を押すと、選んだ側と共通の変更だけをフォークに上げてビルドを始めます（選ばなかった側の変更は上げません）。</li>
-        <li>ビルドには数分かかります。終わるとこの下に Actions の画面へのリンクが出ます。リンク先の <strong>Artifacts</strong> から <code>keyball61-albion_qwerty-firmware</code>（左用）・<code>keyball61-albion_onishi-firmware</code>（右用）をダウンロードし、zip を展開します。</li>
-        <li>中の .hex を「書き込み (.hex)」画面の左用・右用の欄にそれぞれドラッグして書き込みます。</li>
+        <li>ビルドには数分かかります。終わるとこの下に Actions の画面へのリンクが出ます。リンク先の <strong>Artifacts</strong> から <code>keyball61-albion_qwerty_rp-firmware</code>（左用）・<code>keyball61-albion_onishi_rp-firmware</code>（右用）をダウンロードし、zip を展開します。設定は albion_qwerty・albion_onishi に置き、RP2040 用（_rp）はそれをそのまま読み込んでビルドします。</li>
+        <li>中の .uf2 を「書き込み (.uf2)」画面の左用・右用の欄にそれぞれドラッグして書き込みます。</li>
       </ol>
+      <div class="flash-side-usb" id="rp-build-note">⚠ RP2040 版を GitHub でビルドする仕組みは、PR #25 をマージすると使えるようになります。それまでは、共有フォルダの .uf2 を「書き込み (.uf2)」画面で書き込んでください。</div>
       <div class="gh-targets" id="gh-targets">
         <label><input type="radio" name="gh-target" value="qwerty"> QWERTY だけ（左）</label>
         <label><input type="radio" name="gh-target" value="onishi"> 大西だけ（右）</label>
@@ -1271,42 +1272,43 @@ input[type=text]:focus { border-color: var(--accent); }
 <div id="page-flash" class="page">
   <div class="page-header">
     <div class="page-title">// flash</div>
-    <div class="page-desc">ビルドした .hex を Pro Micro (Caterina) にブラウザから書き込みます（QMK Toolbox の代わり）</div>
+    <div class="page-desc">ビルドした .uf2 を RP2040 にブラウザから書き込みます（RPI-RP2 ドライブへ保存）</div>
   </div>
 
   <div class="flash-alert flash-alert--warn" id="flash-unsupported" style="display:none">
-    このブラウザは Web Serial に対応していないため書き込めません。Chrome か Edge で開いてください。
+    このブラウザはフォルダへの書き込み（File System Access）に対応していないため、ここからは書き込めません。Chrome か Edge で開いてください。<br>
+    または、.uf2 ファイルを「RPI-RP2」ドライブへ手でドラッグ＆ドロップしても書き込めます。
   </div>
 
   <div class="card">
-    <div class="card-header"><span class="card-title">書き込みの手順</span><span class="card-file">Web Serial / AVR109</span></div>
+    <div class="card-header"><span class="card-title">書き込みの手順</span><span class="card-file">UF2 / RPI-RP2</span></div>
     <div class="card-body">
       <ol class="flash-steps">
-        <li>左には QWERTY 用（<code>albion_qwerty</code>）、右には大西用（<code>albion_onishi</code>）の .hex を、下の欄にそれぞれ入れます。ファイル名が欄と合わないときは書き込みを止めます。</li>
-        <li>書き込む側（左 or 右）の USB ケーブルだけをパソコンにつなぎます。左右をつなぐケーブル（TRRS）は、USB を抜いた状態で抜き差ししてください。</li>
-        <li>その側の「書き込む」を押すと、ポート選択の画面が開きます。</li>
-        <li><strong>画面が開いた状態で</strong>キーボードをブートローダーモードにします。L3 の <code>Boot</code> キー（かな長押し＋左下 or 右下）を押すか、基板のリセットボタンを押します（反応しない場合は素早く2回）。</li>
-        <li>一覧に「Arduino Leonardo」「SparkFun Pro Micro」「USB シリアル デバイス」などが出たら、<strong>約 8 秒以内に</strong>選んで「接続」を押します。</li>
-        <li>書き込みと確認（読み戻し）が終わると、キーボードが自動で再起動します。もう片方も、ケーブルをつなぎ替えて同じ手順で書き込みます。</li>
+        <li>左には QWERTY 用（<code>albion_qwerty_rp</code>）、右には大西用（<code>albion_onishi_rp</code>）の .uf2 を、下の欄にそれぞれ入れます。ファイル名が欄と合わないときは書き込みを止めます。</li>
+        <li>書き込む側に USB をさします（TRRS はつないだままで大丈夫です）。</li>
+        <li>キーボードを書き込みモードにします。L3 の <code>Boot</code> キー（かな長押し＋左下 or 右下）を押すか、基板のリセットボタンを<strong>素早く2回</strong>押します。<br>
+          <small>換装して初めて書き込むときは、RP2040 ボードの BOOT ボタンを押しながら USB をさします。</small></li>
+        <li>パソコンに「<strong>RPI-RP2</strong>」という USB メモリのようなドライブが出たら、その側の「書き込む」を押します。</li>
+        <li>フォルダ選択の画面で「RPI-RP2」ドライブを選び、「ファイルの編集を許可」を押します。</li>
+        <li>書き込みが終わるとドライブが消え、キーボードが自動で再起動します。もう片方も、USB をさし替えて同じ手順で書き込みます。</li>
       </ol>
-      <label class="flash-opt" style="margin-top:10px"><input type="checkbox" id="flash-verify" checked> 書き込み後に読み戻して確認する</label>
     </div>
   </div>
 
   <div class="flash-sides">
     <div class="card">
-      <div class="card-header"><span class="card-title">左（QWERTY 配列）</span><span class="card-file">albion_qwerty</span></div>
+      <div class="card-header"><span class="card-title">左（QWERTY 配列）</span><span class="card-file">albion_qwerty_rp</span></div>
       <div class="card-body">
         <label class="import-drop" id="drop-hex-left"
           ondragover="event.preventDefault();this.classList.add('dragover')"
           ondragleave="this.classList.remove('dragover')"
-          ondrop="event.preventDefault();this.classList.remove('dragover');loadHexFile(event.dataTransfer.files[0], 'left')">
+          ondrop="event.preventDefault();this.classList.remove('dragover');loadUf2File(event.dataTransfer.files[0], 'left')">
           <span class="import-drop-icon">📦</span>
-          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_qwerty.hex）</span>
-          <input type="file" accept=".hex" onchange="loadHexFile(this.files[0], 'left')">
+          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_qwerty_rp.uf2）</span>
+          <input type="file" accept=".uf2" onchange="loadUf2File(this.files[0], 'left')">
         </label>
         <div class="flash-fileinfo" id="hex-info-left"></div>
-        <div class="flash-side-usb">⚠ 左側 の USB だけをつないでから書き込んでください</div>
+        <div class="flash-side-usb">⚠ USB を左側にさしてから書き込んでください（TRRS はつないだまま）</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary" id="flash-btn-left" onclick="startFlash('left')" disabled>左に書き込む</button>
           <button class="btn btn-ghost" id="flash-force-left" onclick="flashForce('left')" style="display:none">それでも書き込めるようにする</button>
@@ -1314,18 +1316,18 @@ input[type=text]:focus { border-color: var(--accent); }
       </div>
     </div>
     <div class="card">
-      <div class="card-header"><span class="card-title">右（大西配列）</span><span class="card-file">albion_onishi</span></div>
+      <div class="card-header"><span class="card-title">右（大西配列）</span><span class="card-file">albion_onishi_rp</span></div>
       <div class="card-body">
         <label class="import-drop" id="drop-hex-right"
           ondragover="event.preventDefault();this.classList.add('dragover')"
           ondragleave="this.classList.remove('dragover')"
-          ondrop="event.preventDefault();this.classList.remove('dragover');loadHexFile(event.dataTransfer.files[0], 'right')">
+          ondrop="event.preventDefault();this.classList.remove('dragover');loadUf2File(event.dataTransfer.files[0], 'right')">
           <span class="import-drop-icon">📦</span>
-          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_onishi.hex）</span>
-          <input type="file" accept=".hex" onchange="loadHexFile(this.files[0], 'right')">
+          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_onishi_rp.uf2）</span>
+          <input type="file" accept=".uf2" onchange="loadUf2File(this.files[0], 'right')">
         </label>
         <div class="flash-fileinfo" id="hex-info-right"></div>
-        <div class="flash-side-usb">⚠ 右側 の USB だけをつないでから書き込んでください</div>
+        <div class="flash-side-usb">⚠ USB を右側にさしてから書き込んでください（TRRS はつないだまま）</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary" id="flash-btn-right" onclick="startFlash('right')" disabled>右に書き込む</button>
           <button class="btn btn-ghost" id="flash-force-right" onclick="flashForce('right')" style="display:none">それでも書き込めるようにする</button>
@@ -2485,9 +2487,9 @@ function applyImport() {
 }
 
 
-// ==== .hex 書き込み（Web Serial + AVR109 / Caterina ブートローダー） ====
-// Keyball Link (https://github.com/Yowkees/keyball-link) の src/lib/avr109.ts と
-// src/lib/ihex.ts をもとに、読み戻し確認・チェックサム確認・容量確認を足したもの。
+// ==== .uf2 書き込み（RP2040 の RPI-RP2 ドライブへ File System Access で保存） ====
+// Keyball Link (https://github.com/Yowkees/keyball-link) の src/lib/uf2flash.ts をもとに、
+// UF2 の中身の確認（RP2040 用か・壊れていないか）と左右の取り違え防止を足したもの。
 //   MIT License / Copyright (c) 2026 Shirogane Lab (ineno771)
 //   Permission is hereby granted, free of charge, to any person obtaining a copy of this
 //   software and associated documentation files, to deal in the Software without restriction,
@@ -2495,45 +2497,40 @@ function applyImport() {
 //   shall be included in all copies or substantial portions of the Software.
 //   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 
-const FLASH_PAGE_SIZE = 128;
-const FLASH_APP_MAX = 28672;  // ATmega32U4 32KB のうち上位 4KB は Caterina ブートローダー
+const UF2_BLOCK = 512;
+const UF2_FAMILY_RP2040 = 0xE48BFF56;
+const RP2040_FLASH_BASE = 0x10000000;
+// RP2040 Pro Micro 互換ボードのフラッシュ 2MB のうち、末尾 8KB は設定の保存（EEPROM の代わり）に使う
+const FLASH_APP_MAX = 2 * 1024 * 1024 - 8192;
 
-// 左右それぞれの .hex（ページ境界まで 0xFF で埋めたバイナリ）。left = QWERTY、right = 大西
+// 左右それぞれの .uf2（そのまま書き込むバイト列）。left = QWERTY、right = 大西
 const FLASH_SIDE = { left: 'qwerty', right: 'onishi' };
 const hexImages = { left: null, right: null };
 
-function parseIntelHex(text) {
-  const buf = new Uint8Array(32768).fill(0xFF);
-  let ext = 0, maxAddr = 0, lineNo = 0, sawEof = false;
-  for (const raw of text.split(/\r?\n/)) {
-    lineNo++;
-    const line = raw.trim();
-    if (!line) continue;
-    if (!line.startsWith(':') || line.length < 11 || line.length % 2 === 0) throw new Error(`${lineNo} 行目が Intel HEX 形式ではありません`);
-    const bytes = [];
-    for (let i = 1; i < line.length; i += 2) bytes.push(parseInt(line.slice(i, i + 2), 16));
-    if (bytes.some(Number.isNaN)) throw new Error(`${lineNo} 行目に不正な文字があります`);
-    const [count, hi, lo, type] = bytes;
-    if (bytes.length !== count + 5) throw new Error(`${lineNo} 行目の長さが合いません`);
-    if ((bytes.reduce((a, b) => a + b, 0) & 0xFF) !== 0) throw new Error(`${lineNo} 行目のチェックサムが合いません（ファイルが壊れている可能性）`);
-    const data = bytes.slice(4, 4 + count);
-    if (type === 0x00) {
-      const addr = ext + ((hi << 8) | lo);
-      if (addr + count > FLASH_APP_MAX) throw new Error(`容量オーバーです（アドレス 0x${(addr + count).toString(16)}）。ブートローダー領域にかかるため書き込めません`);
-      buf.set(data, addr);
-      maxAddr = Math.max(maxAddr, addr + count);
-    } else if (type === 0x01) { sawEof = true; break; }
-    else if (type === 0x02) ext = ((data[0] << 8) | data[1]) << 4;
-    else if (type === 0x04) ext = ((data[0] << 8) | data[1]) << 16;
+// UF2 の全ブロックを確かめる（印・RP2040 用か・番号のつながり・書き込み先の範囲）
+function parseUf2(buf) {
+  const u8 = new Uint8Array(buf);
+  if (u8.length === 0 || u8.length % UF2_BLOCK !== 0) throw new Error('UF2 ファイルではありません（大きさが 512 バイトの倍数ではありません）');
+  const dv = new DataView(buf);
+  const blocks = u8.length / UF2_BLOCK;
+  let maxAddr = 0;
+  for (let i = 0; i < blocks; i++) {
+    const o = i * UF2_BLOCK;
+    if (dv.getUint32(o, true) !== 0x0A324655 || dv.getUint32(o + 4, true) !== 0x9E5D5157 || dv.getUint32(o + UF2_BLOCK - 4, true) !== 0x0AB16F30)
+      throw new Error(`${i + 1} 番目のブロックに UF2 の印がありません（ファイルが壊れている可能性）`);
+    const flags = dv.getUint32(o + 8, true), addr = dv.getUint32(o + 12, true), size = dv.getUint32(o + 16, true);
+    const no = dv.getUint32(o + 20, true), total = dv.getUint32(o + 24, true), family = dv.getUint32(o + 28, true);
+    if (!(flags & 0x2000) || family !== UF2_FAMILY_RP2040) throw new Error('RP2040 用の UF2 ではありません。Pro Micro 用（.hex）や別のボード用のファイルではないか確認してください');
+    if (no !== i || total !== blocks) throw new Error(`ブロックの番号が合いません（${i + 1}/${blocks}）。途中で切れている可能性があります`);
+    if (addr < RP2040_FLASH_BASE || addr + size > RP2040_FLASH_BASE + FLASH_APP_MAX) throw new Error(`書き込み先（0x${addr.toString(16)}）が範囲外です`);
+    maxAddr = Math.max(maxAddr, addr + size - RP2040_FLASH_BASE);
   }
-  if (!sawEof) throw new Error('ファイルの終わり（EOF レコード）がありません。途中で切れている可能性があります');
-  if (maxAddr === 0) throw new Error('書き込むデータがありません');
-  return { image: buf.slice(0, Math.ceil(maxAddr / FLASH_PAGE_SIZE) * FLASH_PAGE_SIZE), size: maxAddr };
+  return { image: u8, size: maxAddr, blocks };
 }
 
-// ファイル名に、その側のキーマップ名（albion_qwerty / albion_onishi）が入っているかを確かめる。
+// ファイル名に、その側のキーマップ名（albion_qwerty_rp / albion_onishi_rp）が入っているかを確かめる。
 // 違うときは書き込めないようにして、「それでも書き込めるようにする」ボタンを出す
-async function loadHexFile(file, side) {
+async function loadUf2File(file, side) {
   const info = document.getElementById('hex-info-' + side);
   const btn = document.getElementById('flash-btn-' + side), force = document.getElementById('flash-force-' + side);
   hexImages[side] = null;
@@ -2541,15 +2538,16 @@ async function loadHexFile(file, side) {
   force.style.display = 'none';
   if (!file) return;
   try {
-    const { image, size } = parseIntelHex(await file.text());
+    if (/\.hex$/i.test(file.name)) throw new Error('これは Pro Micro 用の .hex です。RP2040 には .uf2 を書き込みます');
+    const { image, size, blocks } = parseUf2(await file.arrayBuffer());
     hexImages[side] = image;
     const pct = (size / FLASH_APP_MAX * 100).toFixed(1);
     const me = PROF[FLASH_SIDE[side]], otherSide = side === 'left' ? 'right' : 'left', other = PROF[FLASH_SIDE[otherSide]];
-    const head = `${file.name}\n  ${size.toLocaleString()} バイト（容量の ${pct}%）`;
+    const head = `${file.name}\n  ${size.toLocaleString()} バイト（容量の ${pct}%、${blocks} ブロック）`;
     let warn = '';
-    if (file.name.includes(me.keymap)) warn = '';
-    else if (file.name.includes(other.keymap)) warn = `これは${other.side}（${other.name}）用のファイルです。${me.side}には ${me.keymap} の .hex を入れてください`;
-    else warn = `ファイル名に ${me.keymap} が含まれていません。${me.side}（${me.name}）用のファイルか確認してください`;
+    if (file.name.includes(me.build)) warn = '';
+    else if (file.name.includes(other.build)) warn = `これは${other.side}（${other.name}）用のファイルです。${me.side}には ${me.build} の .uf2 を入れてください`;
+    else warn = `ファイル名に ${me.build} が含まれていません。${me.side}（${me.name}）用のファイルか確認してください`;
     if (!warn && !/keyball61/i.test(file.name)) warn = 'ファイル名に keyball61 が含まれていません。Keyball61 用か確認してください';
     if (warn) {
       info.className = 'flash-fileinfo warn';
@@ -2558,7 +2556,7 @@ async function loadHexFile(file, side) {
     } else {
       info.className = 'flash-fileinfo ok';
       info.textContent = `✓ ${head}`;
-      btn.disabled = !('serial' in navigator);
+      btn.disabled = !('showDirectoryPicker' in window);
     }
   } catch (e) {
     info.className = 'flash-fileinfo error';
@@ -2567,107 +2565,24 @@ async function loadHexFile(file, side) {
 }
 function flashForce(side) {
   const me = PROF[FLASH_SIDE[side]];
-  if (!hexImages[side] || !confirm(`ファイル名が ${me.keymap} と合っていませんが、${me.side}（${me.name}）に書き込めるようにしますか？\n左右を間違えると、配列が入れ替わります。`)) return;
+  if (!hexImages[side] || !confirm(`ファイル名が ${me.build} と合っていませんが、${me.side}（${me.name}）に書き込めるようにしますか？\n左右を間違えると、配列が入れ替わります。`)) return;
   document.getElementById('flash-force-' + side).style.display = 'none';
   document.getElementById('hex-info-' + side).textContent += '\n→ 確認のうえ、書き込めるようにしました';
-  document.getElementById('flash-btn-' + side).disabled = !('serial' in navigator);
+  document.getElementById('flash-btn-' + side).disabled = !('showDirectoryPicker' in window);
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-class AVR109 {
-  constructor(port) { this.port = port; this.buf = []; this.reading = false; }
-
-  async open() {
-    await this.port.open({ baudRate: 57600, flowControl: 'none' });
-    this.buf = []; this.reading = true; this.readLoop();
+async function isUf2Drive(dir) {
+  try { await dir.getFileHandle('INFO_UF2.TXT'); return true; } catch (e) { return false; }
+}
+// 書き込みが終わると RP2040 が再起動してドライブが消える。消えたかを約 3 秒確かめる
+async function uf2DriveGone(dir) {
+  for (let i = 0; i < 10; i++) {
+    await sleep(300);
+    if (!await isUf2Drive(dir)) return true;
   }
-  async close() {
-    this.reading = false;
-    try { if (this.reader) await this.reader.cancel(); } catch (e) { /* 切断済み */ }
-    try { await this.port.close(); } catch (e) { /* 切断済み */ }
-  }
-  async readLoop() {
-    while (this.reading) {
-      if (!this.port.readable) { await sleep(10); continue; }
-      this.reader = this.port.readable.getReader();
-      try {
-        for (;;) {
-          const { done, value } = await this.reader.read();
-          if (value) this.buf.push(...value);
-          if (done) break;
-        }
-      } catch (e) { /* 再起動などで切断された */ }
-      finally { try { this.reader.releaseLock(); } catch (e) { /* noop */ } }
-      await sleep(10);
-    }
-  }
-  async read(n, timeout = 3000) {
-    const end = Date.now() + timeout;
-    while (this.buf.length < n) {
-      if (Date.now() > end) throw new Error('キーボードから応答がありません（タイムアウト）');
-      await sleep(1);
-    }
-    return this.buf.splice(0, n);
-  }
-  async send(bytes) {
-    if (!this.port.writable) throw new Error('ポートに書き込めません');
-    const w = this.port.writable.getWriter();
-    try { await w.write(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); }
-    finally { w.releaseLock(); }
-  }
-  async expectCR(cmd, what, timeout) {
-    await this.send(cmd);
-    const [b] = await this.read(1, timeout);
-    if (b !== 0x0D) throw new Error(`${what}に失敗しました（応答 0x${b.toString(16)}）`);
-  }
-  async sync(sec = 10) {
-    const end = Date.now() + sec * 1000;
-    while (Date.now() < end) {
-      this.buf = [];
-      try {
-        await this.send([0x53]);  // 'S' ソフトウェア ID
-        const id = String.fromCharCode(...await this.read(7, 500));
-        if (/^(CATERIN|LUFA|Arduino)/.test(id)) return id;
-      } catch (e) { /* 応答待ちの間は再試行 */ }
-      await sleep(100);
-    }
-    throw new Error('ブートローダーと通信できませんでした。\n・ポート一覧で Pro Micro（Arduino / SparkFun / USB シリアル）を選びましたか？\n・ブートローダーは約 8 秒で終わります。リセットしてすぐ選んでください。');
-  }
-  async setAddress(byteAddr) {
-    const w = byteAddr >> 1;  // ワードアドレス
-    await this.expectCR([0x41, (w >> 8) & 0xFF, w & 0xFF], 'アドレス設定');
-  }
-  async flash(image, verify, progress) {
-    progress(0, 'ブートローダーを確認しています…');
-    const id = await this.sync();
-    progress(0, `ブートローダー: ${id}`);
-    await this.expectCR([0x50], 'プログラムモード開始');
-    progress(0, 'フラッシュを消去しています…');
-    await this.expectCR([0x65], 'チップ消去', 10000);
-    const pages = image.length / FLASH_PAGE_SIZE;
-    for (let p = 0; p < pages; p++) {
-      const a = p * FLASH_PAGE_SIZE;
-      await this.setAddress(a);
-      await this.send([0x42, 0x00, FLASH_PAGE_SIZE, 0x46]);  // 'B' len 'F'
-      await this.expectCR(image.subarray(a, a + FLASH_PAGE_SIZE), `書き込み（0x${a.toString(16)}）`);
-      progress((p + 1) / pages * (verify ? 70 : 100), `書き込み中… ${p + 1}/${pages} ページ`);
-    }
-    if (verify) {
-      for (let p = 0; p < pages; p++) {
-        const a = p * FLASH_PAGE_SIZE;
-        await this.setAddress(a);
-        await this.send([0x67, 0x00, FLASH_PAGE_SIZE, 0x46]);  // 'g' len 'F'
-        const got = await this.read(FLASH_PAGE_SIZE);
-        for (let i = 0; i < FLASH_PAGE_SIZE; i++) {
-          if (got[i] !== image[a + i]) throw new Error(`確認に失敗しました。アドレス 0x${(a + i).toString(16)} が一致しません。もう一度書き込んでください`);
-        }
-        progress(70 + (p + 1) / pages * 30, `確認中… ${p + 1}/${pages} ページ`);
-      }
-    }
-    await this.expectCR([0x4C], 'プログラムモード終了');
-    await this.send([0x45]);  // 'E' ブートローダー終了 → 再起動
-  }
+  return false;
 }
 
 function flashLog(msg) {
@@ -2691,39 +2606,55 @@ async function startFlash(side) {
   const bar = document.getElementById('flash-bar');
   document.getElementById('flash-log').textContent = '';
   bar.style.width = '0';
-  flashMsg('info', `${me.side}側の USB だけがつながっているか確認してください。ポート選択の画面で、キーボードをブートローダーモードにしてから Pro Micro を選んでください。`);
-  let port;
+  flashMsg('info', `USB を${me.side}側にさし、書き込みモード（RPI-RP2 ドライブが出た状態）にしてから、フォルダ選択の画面で「RPI-RP2」を選んでください。`);
+  let dir;
   try {
-    port = await navigator.serial.requestPort();
+    dir = await window.showDirectoryPicker({ id: 'keyball61-rpi-rp2', mode: 'readwrite' });
   } catch (e) {
-    flashMsg('info', 'ポート選択がキャンセルされました。');
+    flashMsg('info', 'フォルダ選択がキャンセルされました。');
+    return;
+  }
+  if (!await isUf2Drive(dir)) {
+    flashMsg('error', `「${dir.name}」は RPI-RP2 ドライブではありません（INFO_UF2.TXT がありません）。キーボードを書き込みモードにして、RPI-RP2 を選び直してください。`);
     return;
   }
   btn.disabled = true;
-  const avr = new AVR109(port);
+  let allSent = false;
   try {
-    await avr.open();
-    flashLog('ポートに接続しました');
-    let last = '';
-    await avr.flash(image, document.getElementById('flash-verify').checked, (pct, msg) => {
+    flashLog(`ドライブ ${dir.name} を選びました`);
+    const fh = await dir.getFileHandle('firmware.uf2', { create: true });
+    const w = await fh.createWritable();
+    const CHUNK = 4096;
+    for (let o = 0; o < image.length; o += CHUNK) {
+      await w.write(image.subarray(o, Math.min(o + CHUNK, image.length)));
+      const pct = Math.min(100, (o + CHUNK) / image.length * 95);
       bar.style.width = pct + '%';
-      if (msg !== last && !/^(書き込み中|確認中)/.test(msg)) flashLog(msg);
-      last = msg;
-      flashMsg('info', msg);
-    });
+      flashMsg('info', `書き込み中… ${Math.min(image.length, o + CHUNK).toLocaleString()} / ${image.length.toLocaleString()} バイト`);
+    }
+    allSent = true;
+    flashLog('データを送りました。確定しています…');
+    await w.close();  // ここで RP2040 が UF2 を受け取り、書き込んで再起動する
+    await uf2DriveGone(dir);
     bar.style.width = '100%';
     flashLog('完了');
-    flashMsg('done', `${me.side}（${me.name}）の書き込み完了！キーボードが再起動します。もう片方も、USB をつなぎ替えて同じ手順で書き込んでください。`);
+    flashMsg('done', `${me.side}（${me.name}）の書き込み完了！キーボードが再起動します。もう片方も、USB をさし替えて同じ手順で書き込んでください。`);
   } catch (e) {
-    flashLog('エラー: ' + e.message);
-    flashMsg('error', e.message);
+    // ブラウザは確定（close）の時点で確認をするため、書き込み後の再起動でドライブが消えるとエラーになることがある。
+    // データを全部送り終えていて、ドライブが消えていれば成功とみなす
+    if (allSent && await uf2DriveGone(dir)) {
+      bar.style.width = '100%';
+      flashLog('完了（再起動でドライブが消えました）');
+      flashMsg('done', `${me.side}（${me.name}）の書き込み完了！キーボードが再起動します。もう片方も、USB をさし替えて同じ手順で書き込んでください。`);
+    } else {
+      flashLog('エラー: ' + e.message);
+      flashMsg('error', `書き込めませんでした: ${e.message}`);
+    }
   } finally {
-    await avr.close();
     btn.disabled = false;
   }
 }
 
-if (!('serial' in navigator)) document.getElementById('flash-unsupported').style.display = 'block';
+if (!('showDirectoryPicker' in window)) document.getElementById('flash-unsupported').style.display = 'block';
 
 // ==== GitHub でビルド（push → Actions の build-user.yml を起動 → 結果へのリンク） ====
 const GH_TOKEN_KEY = 'keyball61-tool-gh-token';
@@ -2889,7 +2820,7 @@ async function ghPushAndBuild() {
     const push = ['common', ...sides].flatMap(g => chk.changed[g]);
     const skipped = ['qwerty', 'onishi'].filter(g => !sides.includes(g) && chk.changed[g].length);
     if (skipped.length && !confirm(`${skipped.map(g => GH_GROUP_NAME[g]).join('・')}の変更（${skipped.flatMap(g => chk.changed[g]).join(', ')}）は今回は push しません（ツールの画面には残ります）。\n\n続けますか？`)) return;
-    ghLog(`ビルドする側: ${sides.map(n => `${PROF[n].short}（${PROF[n].keymap}）`).join('・')}`);
+    ghLog(`ビルドする側: ${sides.map(n => `${PROF[n].short}（${PROF[n].build}）`).join('・')}`);
 
     // 2. 変わったファイルだけ push する
     const ref = await ghApi(cfg, 'GET', `/git/ref/heads/${cfg.branch}`);
@@ -2916,7 +2847,7 @@ async function ghPushAndBuild() {
     // 3. 選んだ側のビルドを1つずつ開始し、それぞれの実行（run）を見つける
     const builds = [], seen = new Set();
     for (const n of sides) {
-      const km = PROF[n].keymap, startedAt = Date.now();
+      const km = PROF[n].build, startedAt = Date.now();
       await ghApi(cfg, 'POST', '/actions/workflows/build-user.yml/dispatches', {
         ref: cfg.branch, inputs: { keyboard: 'keyball61', keymap: km },
       });
@@ -2939,9 +2870,9 @@ async function ghPushAndBuild() {
     // 4. 全部終わるまで待つ
     const line = b => {
       const link = `<a href="${ghEsc(b.run.html_url)}" target="_blank" rel="noopener">Actions の画面</a>`;
-      const art = `<code>keyball61-${PROF[b.n].keymap}-firmware</code>`;
+      const art = `<code>keyball61-${PROF[b.n].build}-firmware</code>`;
       if (b.run.status !== 'completed') return `${PROF[b.n].short}: ビルド中（${ghEsc(b.run.status)}） ${link}`;
-      if (b.run.conclusion === 'success') return `${PROF[b.n].short}: ✓ 成功 → ${link} の Artifacts から ${art} をダウンロードし、中の .hex を「書き込み」画面の<b>${PROF[b.n].side}用</b>の欄へ`;
+      if (b.run.conclusion === 'success') return `${PROF[b.n].short}: ✓ 成功 → ${link} の Artifacts から ${art} をダウンロードし、中の .uf2 を「書き込み」画面の<b>${PROF[b.n].side}用</b>の欄へ`;
       return `${PROF[b.n].short}: ✕ 失敗（${ghEsc(b.run.conclusion)}） → ${link} でエラー内容を確認してください`;
     };
     for (let i = 0; i < 300; i++) {
@@ -3356,7 +3287,10 @@ function llRefresh() {
 // 基準はシェブロンなし・レイヤー別 LED 3 件の実測 25,804 から 2 件分を引いた値。RGB/VIA/OLED なしの差も測り直した
 // 2026-10-29 反対側の OLED に犬の Luna（albion/oled_luna.h、WPM・左右の情報送信込み）を入れた（実測 +2,280、ビルド 28,302）。
 // OLED なしにすると Luna と WPM も外れるので、OLED なしの差は -6,150。RGB/VIA なしの差も測り直した
-const SIZE_BASE = 28036;
+// RP2040 版は LED エフェクトを全部入れているので、エフェクトを選んでも実際の大きさはほぼ変わらない。
+// 増減の値は Pro Micro での実測をそのまま目安に使う（RP2040 は 2MB あるので、ほぼ気にしなくてよい）
+// 2026-12-06 新しい QMK（594558ec）に切り替え、起動の不具合を直した版（実機で動作確認済み）の手元ビルド実測 72,904（.text + .data）
+const SIZE_BASE = 72904;
 const SIZE_DELTA = { case: 24, rgbOff: -4422, viaOff: -1838, oledOff: -6150, rgblightOn: 2030 };
 
 function sizeEstimate(p) {
@@ -3402,8 +3336,8 @@ function renderSize() {
       items.map(it => `<tr><td>${it.t}</td><td>${sign(it.b)}</td></tr>`).join('') +
       `<tr><td><b>想定合計</b></td><td><b>${total.toLocaleString()}</b></td></tr></table>` + notes;
   }).join('') +
-    `<div>QWERTY と大西は別々のファームなので、容量もそれぞれです。書き込める上限は ${FLASH_APP_MAX.toLocaleString()} バイト（Pro Micro の 32KB からブートローダー分を除いた量）。` +
-    `数字は目安で、正確な値はビルド結果（Actions のログの「firmware size」）で確認できます。キー配置・感度・色などの数値は容量に影響しません。</div>`;
+    `<div>QWERTY と大西は別々のファームなので、容量もそれぞれです。書き込める上限は ${FLASH_APP_MAX.toLocaleString()} バイト（QMK が使う 2MB から設定の保存場所を除いた量。ボード自体は 4MB）。` +
+    `増減の値は Pro Micro での実測を目安に使っています。RP2040 では上限の数%しか使わないので、容量はほぼ気にしなくて大丈夫です。</div>`;
 }
 
 // config.h に ENABLE_RGB_MATRIX_xxx を足す必要があるエフェクト（デフォルトモードも含む）
@@ -3607,7 +3541,7 @@ async function ghTest() {
     step(r.res.ok, 'ビルドの仕組み（build-user.yml）', r.res.ok ? `あります（${r.data.state === 'active' ? '有効' : '無効: ' + r.data.state}）` :
       r.res.status === 403 ? '読めません。トークンの Actions を Read and write にしてください' : r.res.status === 404 ? 'リポジトリにありません' : `エラー ${r.res.status}`);
     // 6. Actions の書き込み（ビルドの起動）
-    r = await call('POST', '/actions/workflows/build-user.yml/dispatches', { ref: '__keyball61_tool_connection_test__', inputs: { keyboard: 'keyball61', keymap: PROF.qwerty.keymap } });
+    r = await call('POST', '/actions/workflows/build-user.yml/dispatches', { ref: '__keyball61_tool_connection_test__', inputs: { keyboard: 'keyball61', keymap: PROF.qwerty.build } });
     const actOk = r.res.status === 422;
     step(actOk, 'Actions の書き込み権限（ビルド開始に必要）', actOk ? 'あります' :
       r.res.status === 403 ? '足りません。トークンの Actions を Read and write にしてください' : `判定できませんでした（${r.res.status}: ${r.data && r.data.message || ''}）`);
@@ -3625,8 +3559,8 @@ async function ghTest() {
 // QWERTY は左、大西は右のマイコンに書き込む別々のファーム。RGB・キーマップ・キーテストの画面は1つだけで、
 // 表示中の配列の値を画面に入れて使い、もう片方の値は profiles に預けておく
 const PROF = {
-  qwerty: { name: 'QWERTY 配列', short: 'QWERTY', en: 'QWERTY', side: '左', keymap: 'albion_qwerty' },
-  onishi: { name: '大西配列', short: '大西', en: 'Onishi layout', side: '右', keymap: 'albion_onishi' },
+  qwerty: { name: 'QWERTY 配列', short: 'QWERTY', en: 'QWERTY', side: '左', keymap: 'albion_qwerty', build: 'albion_qwerty_rp' },
+  onishi: { name: '大西配列', short: '大西', en: 'Onishi layout', side: '右', keymap: 'albion_onishi', build: 'albion_onishi_rp' },
 };
 const COMMON_KEYMAP = 'albion';  // 共通ファイルを置くフォルダ（これだけではビルドできない）
 const RGB_SLIDERS = ['br', 'hue', 'sat', 'val', 'sp', 'cool'];
