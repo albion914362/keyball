@@ -97,6 +97,16 @@
 #define OLED_TIMEOUT 300000            // 5分触らなければ画面を消す（その前にスクリーンセーバー）
 #define ALBION_SAVER_SEC 60            // 1分触らなければスクリーンセーバー
 #define ALBION_BOOT_ANIM_MS 3200       // 起動アニメの長さ
+// 2026-12-06 OLED の見直し（albion さんの選択: P6・P7・P10・N1・N4・N5・N6・N8）
+#undef  OLED_FONT_H                    // カタカナ入りの文字（N1）
+#undef  OLED_FONT_START
+#undef  OLED_FONT_END
+#define OLED_FONT_H "keyboards/keyball/keyball61/keymaps/albion/albion_font_rp.c"
+#define OLED_FONT_START 32
+#define OLED_FONT_END 253              // 0xC4〜0xFD が半角カタカナ
+#define ALBION_STATS_SAVE_MIN 10       // 累計の打鍵数を保存する間隔（分）（P6）
+#define ALBION_LAYER_FLASH_MS 400      // レイヤーが変わったとき Layer 行を反転する時間（P10）
+#define ALBION_OLED_SHIFT_MIN 3        // 焼き付き対策で表示を 1 ドット上下にずらす間隔（分）。0 でしない（N8）
 
 // 左右の連携（USB 側から反対側へ、レイヤー・Caps・IME・光らせるキーなどを送る）
 #define SPLIT_TRANSACTION_IDS_USER ALBION_SYNC
