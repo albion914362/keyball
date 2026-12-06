@@ -10,6 +10,7 @@
  *  - OLED（2026-12-06 追加）: カタカナ（N1）、画面の切り替えキー ALB_OLED（Remap では「USER04」）で
  *    打鍵数・稼働時間のページ（P6・N4）、ボールの動きレーダー（P7）、レイヤー切り替えの反転（P10）、
  *    待機中に Luna が寝る（N5）、ボールの向きに Luna が走る（N6）、焼き付き対策の位置ずらし（N8）
+ *  - USB ケーブルのまま（WebHID で）ファームを書き換える機能（会社 PC 向け。fw_update_rp.h）
  *
  * 前提: このファイルの前に Pro Micro 版の keymap.c を、関数名を base_* に読み替えて読み込んでおく。
  */
@@ -17,6 +18,7 @@
 
 #include <stdlib.h>
 #include "transactions.h"
+#include "fw_update_rp.h"
 #ifdef OLED_ENABLE
 #    include "i2c_master.h"
 #    include "oled_kana.h"
@@ -185,6 +187,7 @@ static int8_t alb_ball_dir(void)
 
 void housekeeping_task_user(void)
 {
+  alb_fwu_task(); // WebHID で受け取ったファームの書き換え（受け取りが終わったときだけ動く）
   if (!is_keyboard_master()) {
     alb_save_total(alb_state.keys_total); // 反対側も累計を保存しておく（USB をさす側を変えても続きから数える）
     return;

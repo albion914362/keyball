@@ -1271,7 +1271,7 @@ input[type=text]:focus { border-color: var(--accent); }
 <div id="page-flash" class="page">
   <div class="page-header">
     <div class="page-title">// flash</div>
-    <div class="page-desc">ビルドした .uf2 を RP2040 にブラウザから書き込みます（RPI-RP2 ドライブへ保存）</div>
+    <div class="page-desc">ビルドした .uf2 を RP2040 にブラウザから書き込みます（RPI-RP2 ドライブへ保存、または USB ケーブルのまま書き込み）</div>
   </div>
 
   <div class="flash-alert flash-alert--warn" id="flash-unsupported" style="display:none">
@@ -1294,6 +1294,23 @@ input[type=text]:focus { border-color: var(--accent); }
     </div>
   </div>
 
+  <div class="card">
+    <div class="card-header"><span class="card-title">USB ケーブルのまま書き込む（会社 PC など、ドライブに書き込めないとき）</span><span class="card-file">WebHID</span></div>
+    <div class="card-body">
+      <div class="flash-alert flash-alert--warn" id="flash-hid-unsupported" style="display:none">
+        このブラウザは WebHID に対応していないため、ケーブルのままの書き込みは使えません。Chrome か Edge で開いてください。
+      </div>
+      <ol class="flash-steps">
+        <li>書き込みモードにする必要はありません。キーボードはふだんどおり使える状態のままで書き込みます（Remap と同じ通り道を使います）。</li>
+        <li>下の欄に .uf2 を入れ、書き込む側に USB をさします（TRRS はつないだまま）。</li>
+        <li>「ケーブルのまま書き込む」を押し、出てきた一覧から Keyball61 を選んで「接続」を押します。Remap や Keyball Link を開いているときは、先に閉じてください。</li>
+        <li>送り終わると、キーボードが自分で書き換えて再起動します（数秒）。もう片方も、USB をさし替えて同じ手順で書き込みます。</li>
+      </ol>
+      <div class="flash-side-usb">⚠ この機能が入ったファーム（2026-12-07 以降にビルドしたもの）が書き込まれているキーボードでだけ使えます。最初の 1 回だけは、私物 PC などで上の手順（RPI-RP2 ドライブ）で書き込んでください。</div>
+      <div class="flash-side-usb">⚠ 途中で USB が抜けても、今のファームのままか、書き込みモード（RPI-RP2）で起動します。そのときは私物 PC で上の手順で書き込み直してください。</div>
+    </div>
+  </div>
+
   <div class="flash-sides">
     <div class="card">
       <div class="card-header"><span class="card-title">左（QWERTY 配列）</span><span class="card-file">albion_qwerty</span></div>
@@ -1310,6 +1327,7 @@ input[type=text]:focus { border-color: var(--accent); }
         <div class="flash-side-usb">⚠ USB を左側にさしてから書き込んでください（TRRS はつないだまま）</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary" id="flash-btn-left" onclick="startFlash('left')" disabled>左に書き込む</button>
+          <button class="btn btn-primary" id="flash-hid-btn-left" onclick="startHidFlash('left')" disabled>左にケーブルのまま書き込む</button>
           <button class="btn btn-ghost" id="flash-force-left" onclick="flashForce('left')" style="display:none">それでも書き込めるようにする</button>
         </div>
       </div>
@@ -1329,6 +1347,7 @@ input[type=text]:focus { border-color: var(--accent); }
         <div class="flash-side-usb">⚠ USB を右側にさしてから書き込んでください（TRRS はつないだまま）</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary" id="flash-btn-right" onclick="startFlash('right')" disabled>右に書き込む</button>
+          <button class="btn btn-primary" id="flash-hid-btn-right" onclick="startHidFlash('right')" disabled>右にケーブルのまま書き込む</button>
           <button class="btn btn-ghost" id="flash-force-right" onclick="flashForce('right')" style="display:none">それでも書き込めるようにする</button>
         </div>
       </div>
@@ -2532,8 +2551,10 @@ function parseUf2(buf) {
 async function loadUf2File(file, side) {
   const info = document.getElementById('hex-info-' + side);
   const btn = document.getElementById('flash-btn-' + side), force = document.getElementById('flash-force-' + side);
+  const hidBtn = document.getElementById('flash-hid-btn-' + side);
   hexImages[side] = null;
   btn.disabled = true;
+  hidBtn.disabled = true;
   force.style.display = 'none';
   if (!file) return;
   try {
@@ -2556,6 +2577,7 @@ async function loadUf2File(file, side) {
       info.className = 'flash-fileinfo ok';
       info.textContent = `✓ ${head}`;
       btn.disabled = !('showDirectoryPicker' in window);
+      hidBtn.disabled = !('hid' in navigator);
     }
   } catch (e) {
     info.className = 'flash-fileinfo error';
@@ -2568,6 +2590,7 @@ function flashForce(side) {
   document.getElementById('flash-force-' + side).style.display = 'none';
   document.getElementById('hex-info-' + side).textContent += '\n→ 確認のうえ、書き込めるようにしました';
   document.getElementById('flash-btn-' + side).disabled = !('showDirectoryPicker' in window);
+  document.getElementById('flash-hid-btn-' + side).disabled = !('hid' in navigator);
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2654,6 +2677,171 @@ async function startFlash(side) {
 }
 
 if (!('showDirectoryPicker' in window)) document.getElementById('flash-unsupported').style.display = 'block';
+if (!('hid' in navigator)) document.getElementById('flash-hid-unsupported').style.display = 'block';
+
+// ==== USB ケーブルのまま書き込む（WebHID。会社 PC など、外付けドライブに書き込めないとき） ====
+// キーボード側は keymaps/albion/fw_update_core.h。Remap と同じ通り道（VIA の Raw HID、32 バイト）で
+// ファームを送り、キーボードが記憶チップの空き場所にいったん保存 → 確かめてから自分で書き換えて再起動する。
+const FWU = {
+  CMD: 0xAB, VERSION: 1, CHUNK: 24, SECTOR: 4096,
+  INFO: 1, BEGIN: 2, DATA: 3, COMMIT: 4, ABORT: 5,
+  TIMEOUT: 5000,  // 記憶チップを消すときに少し待つことがある
+};
+const FWU_ERR = {
+  1: '送った中身がおかしい', 2: '順番がおかしい', 3: '位置がずれた', 4: '大きさが範囲外',
+  5: '受け取った中身が壊れている（CRC が合わない）', 6: 'RP2040 のファームとして正しくない',
+  7: 'キーボードの記憶チップへの書き込みに失敗した', 8: 'キーボードが知らない命令',
+};
+
+// UF2 から、記憶チップの先頭（0x10000000）からの中身を取り出す（4KB の倍数にそろえ、空きは 0xFF）
+function uf2ToBin(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let end = 0;
+  for (let o = 0; o < u8.length; o += UF2_BLOCK) end = Math.max(end, dv.getUint32(o + 12, true) + dv.getUint32(o + 16, true) - RP2040_FLASH_BASE);
+  const bin = new Uint8Array(Math.ceil(end / FWU.SECTOR) * FWU.SECTOR).fill(0xFF);
+  for (let o = 0; o < u8.length; o += UF2_BLOCK) {
+    const addr = dv.getUint32(o + 12, true) - RP2040_FLASH_BASE, size = dv.getUint32(o + 16, true);
+    bin.set(u8.subarray(o + 32, o + 32 + size), addr);
+  }
+  return bin;
+}
+
+let CRC32_TABLE = null;
+function crc32(u8) {
+  if (!CRC32_TABLE) {
+    CRC32_TABLE = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC32_TABLE[n] = c >>> 0; }
+  }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// 1 回送って、同じ命令の返事を待つ
+function fwuXfer(dev, cmd, payload = []) {
+  const out = new Uint8Array(32);
+  out[0] = FWU.CMD; out[1] = cmd; out.set(payload, 2);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { dev.removeEventListener('inputreport', on); reject(new Error('timeout')); }, FWU.TIMEOUT);
+    function on(ev) {
+      const d = new Uint8Array(ev.data.buffer, ev.data.byteOffset, ev.data.byteLength);
+      if (d[0] === 0xFF && d[1] === cmd) {        // VIA の「知らない命令」= この機能が入っていないファーム
+        clearTimeout(timer); dev.removeEventListener('inputreport', on); resolve(null); return;
+      }
+      if (d[0] !== FWU.CMD || d[1] !== cmd) return;
+      clearTimeout(timer); dev.removeEventListener('inputreport', on); resolve(d.slice());
+    }
+    dev.addEventListener('inputreport', on);
+    dev.sendReport(0, out).catch(e => { clearTimeout(timer); dev.removeEventListener('inputreport', on); reject(e); });
+  });
+}
+const u32le = v => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+const rd32le = (d, o) => (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0;
+
+// Remap と同じ通り道（Raw HID: usagePage 0xFF60 / usage 0x61）のキーボードを選んでもらう
+async function fwuPickDevice() {
+  const devs = await navigator.hid.requestDevice({ filters: [{ usagePage: 0xFF60, usage: 0x61 }] });
+  const dev = devs.find(d => d.collections.some(c => c.usagePage === 0xFF60)) || devs[0];
+  if (!dev) return null;
+  if (!dev.opened) await dev.open();
+  return dev;
+}
+
+let fwuBusy = false;
+async function startHidFlash(side) {
+  const image = hexImages[side];
+  if (!image || fwuBusy) return;
+  const me = PROF[FLASH_SIDE[side]];
+  const btn = document.getElementById('flash-hid-btn-' + side);
+  const bar = document.getElementById('flash-bar');
+  document.getElementById('flash-side-now').textContent = `${me.side}（${me.name}）・ケーブルのまま`;
+  document.getElementById('flash-log').textContent = '';
+  bar.style.width = '0';
+  let bin;
+  try {
+    bin = uf2ToBin(image);
+  } catch (e) {
+    flashMsg('error', `.uf2 を読み取れませんでした: ${e.message}`);
+    return;
+  }
+  flashMsg('info', `USB を${me.side}側にさした状態で、一覧から Keyball61 を選んで「接続」を押してください。`);
+  let dev;
+  try {
+    dev = await fwuPickDevice();
+  } catch (e) {
+    flashMsg('error', `キーボードに接続できませんでした: ${e.message}（Remap や Keyball Link を開いていたら閉じてから、もう一度押してください）`);
+    return;
+  }
+  if (!dev) { flashMsg('info', 'キーボードの選択がキャンセルされました。'); return; }
+  fwuBusy = true;
+  btn.disabled = true;
+  let committed = false;
+  try {
+    flashLog(`${dev.productName || 'キーボード'} に接続しました`);
+    let r = await fwuXfer(dev, FWU.INFO);
+    if (!r) throw new Error('このキーボードのファームは、ケーブルのままの書き込みに対応していません。最初の 1 回だけ、私物 PC などで RPI-RP2 ドライブから書き込んでください');
+    if (r[3] !== FWU.VERSION) throw new Error(`キーボード側の版（${r[3]}）がツールと合いません。ツールを開き直すか、私物 PC で書き込んでください`);
+    const usbLeft = r[4] === 1, max = rd32le(r, 5);
+    flashLog(`キーボードの USB は${usbLeft ? '左' : '右'}側にささっています（受け取れる大きさ ${max.toLocaleString()} バイト）`);
+    if (usbLeft !== (side === 'left'))
+      throw new Error(`USB が${usbLeft ? '左' : '右'}側にささっています。${me.side}（${me.name}）に書き込むときは、USB を${me.side}側にさし替えてください（TRRS はつないだまま）`);
+    if (bin.length > max) throw new Error(`ファームが大きすぎます（${bin.length.toLocaleString()} / ${max.toLocaleString()} バイト）`);
+
+    const crc = crc32(bin);
+    r = await fwuXfer(dev, FWU.BEGIN, [0x41, 0x4C, 0x42, 0x55, ...u32le(bin.length), ...u32le(crc)]);  // "ALBU"
+    if (r[2] !== 0) throw new Error(`書き込みを始められませんでした（${FWU_ERR[r[2]] || r[2]}）`);
+    flashLog(`${bin.length.toLocaleString()} バイトを送ります（CRC32 ${crc.toString(16).padStart(8, '0')}）`);
+
+    let off = 0, retry = 0, lastShown = 0;
+    while (off < bin.length) {
+      const len = Math.min(FWU.CHUNK, bin.length - off);
+      let d;
+      try {
+        d = await fwuXfer(dev, FWU.DATA, [...u32le(off), len, ...bin.subarray(off, off + len)]);
+      } catch (e) {
+        if (e.message !== 'timeout' || ++retry > 3) throw e.message === 'timeout' ? new Error('キーボードから返事がありません') : e;
+        flashLog(`返事がないので送り直します（${retry} 回目）`);
+        continue;
+      }
+      const next = rd32le(d, 3);
+      if (d[2] === 3 && next <= bin.length) {      // 位置がずれた（送り直しなど）→ キーボードが欲しい位置から続ける
+        if (++retry > 3) throw new Error('送る位置が合いません');
+        flashLog(`キーボードが ${next.toLocaleString()} バイト目からを求めたので、そこから続けます`);
+        off = next; continue;
+      }
+      if (d[2] !== 0) throw new Error(`送っている途中で止まりました（${FWU_ERR[d[2]] || d[2]}、${off.toLocaleString()} バイト目）`);
+      off = next; retry = 0;
+      bar.style.width = (off / bin.length * 95) + '%';
+      if (off - lastShown >= 4096 || off === bin.length) {
+        lastShown = off;
+        flashMsg('info', `送信中… ${off.toLocaleString()} / ${bin.length.toLocaleString()} バイト（終わるまで USB を抜かないでください）`);
+      }
+    }
+    flashLog('送り終わりました。キーボードで中身を確かめています…');
+    r = await fwuXfer(dev, FWU.COMMIT);
+    if (r[2] !== 0) throw new Error(`キーボードが書き換えを止めました（${FWU_ERR[r[2]] || r[2]}）。今のファームのまま動いています`);
+    committed = true;
+    flashLog('確認 OK。キーボードが書き換えて再起動します');
+    // 再起動でいったん USB が切れるのを待つ（10 秒まで）
+    await new Promise(resolve => {
+      const t = setTimeout(done, 10000);
+      function done() { clearTimeout(t); navigator.hid.removeEventListener('disconnect', on); resolve(); }
+      function on(ev) { if (ev.device === dev) done(); }
+      navigator.hid.addEventListener('disconnect', on);
+    });
+    bar.style.width = '100%';
+    flashLog('完了');
+    flashMsg('done', `${me.side}（${me.name}）の書き込み完了！キーボードが再起動します。もう片方も、USB をさし替えて同じ手順で書き込んでください。`);
+  } catch (e) {
+    flashLog('エラー: ' + e.message);
+    if (!committed) { try { await fwuXfer(dev, FWU.ABORT); } catch (_) {} }
+    flashMsg('error', `書き込めませんでした: ${e.message}`);
+  } finally {
+    try { if (dev.opened) await dev.close(); } catch (_) {}
+    fwuBusy = false;
+    btn.disabled = false;
+  }
+}
 
 // ==== GitHub でビルド（push → Actions の build-user.yml を起動 → 結果へのリンク） ====
 const GH_TOKEN_KEY = 'keyball61-tool-gh-token';
@@ -3289,7 +3477,8 @@ function llRefresh() {
 // RP2040 版は LED エフェクトを全部入れているので、エフェクトを選んでも実際の大きさはほぼ変わらない。
 // 増減の値は Pro Micro での実測をそのまま目安に使う（RP2040 は 2MB あるので、ほぼ気にしなくてよい）
 // 2026-12-06 新しい QMK（594558ec）に切り替え、起動の不具合を直した版（実機で動作確認済み）の手元ビルド実測 72,904（.text + .data）
-const SIZE_BASE = 72904;
+// 2026-12-07 OLED の見直し（PR #29）と、USB ケーブルのまま書き込む機能（+1,320）を入れた版の手元ビルド実測 76,516（.text + .data）
+const SIZE_BASE = 76516;
 const SIZE_DELTA = { case: 24, rgbOff: -4422, viaOff: -1838, oledOff: -6150, rgblightOn: 2030 };
 
 function sizeEstimate(p) {
