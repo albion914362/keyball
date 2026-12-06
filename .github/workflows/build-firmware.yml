@@ -14,6 +14,11 @@ on:
       keymap:
         type: string
         required: true
+      rp2040:
+        # RP2040 版: 新しい QMK で、qmk_firmware/rp2040_newqmk の差し替えファイルを重ねてビルドする
+        default: false
+        type: boolean
+        required: false
 
 jobs:
 
@@ -32,9 +37,19 @@ jobs:
 
     - name: Checkout qmk_firmware
       uses: ./.github/actions/checkout-qmk_firmware
+      with:
+        version: ${{ inputs.qmk_version }}
 
     - name: Install a link to own source
+      if: ${{ !inputs.rp2040 }}
       run: ln -s $(pwd)/qmk_firmware/keyboards/keyball __qmk__/keyboards/keyball
+
+    - name: Install own source with RP2040 (new QMK) overlay
+      if: ${{ inputs.rp2040 }}
+      run: |
+        cp -r qmk_firmware/keyboards/keyball __qmk__/keyboards/keyball
+        cp -r qmk_firmware/rp2040_newqmk/keyboards/keyball/. __qmk__/keyboards/keyball/
+        rm -f __qmk__/keyboards/keyball/keyball61/info.json
 
     - name: Install missing python modules
       run: /usr/bin/python3 -m pip install -r __qmk__/requirements.txt
@@ -46,4 +61,6 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: ${{ inputs.keyboard }}-${{ inputs.keymap }}-firmware
-        path: __qmk__/*.hex
+        path: |
+          __qmk__/*.hex
+          __qmk__/*.uf2
