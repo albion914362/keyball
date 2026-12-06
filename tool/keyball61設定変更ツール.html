@@ -863,7 +863,7 @@ input[type=text]:focus { border-color: var(--accent); }
       <div class="row">
         <div>
           <div class="row-label">最大輝度</div>
-          <div class="row-hint">RGB_MATRIX_MAXIMUM_BRIGHTNESS (0–255)</div>
+          <div class="row-hint">RGB_MATRIX_MAXIMUM_BRIGHTNESS (0–255) — 開発元の RP2040 版は上限 130</div>
         </div>
         <div class="row-ctrl">
           <input type="range" min="0" max="255" value="125" oninput="setVal('br-v',this.value);render()">
@@ -1649,6 +1649,19 @@ const PICKER_CATS = [
     {c:'KBC_SAVE',l:'設定保存',s:'EEPROM'},{c:'KBC_RST',l:'設定\nリセット',s:'EEPROM'},
     {c:'QK_BOOT', l:'Boot\nloader',s:'QMK'},{c:'QK_CLEAR_EEPROM',l:'EEPROM\nクリア',s:'QMK'},
   ]},
+  // 2026-12-07 RP2040 版で使えるようになったキー（config_rp2040.h・rules_rp2040.mk・rp_features.h）
+  { id: 'media', label: '音量・再生', keys: [
+    {c:'KC_MUTE',l:'ミュート'},{c:'KC_VOLD',l:'音量-'},{c:'KC_VOLU',l:'音量+'},
+    {c:'KC_MPLY',l:'再生\n一時停止'},{c:'KC_MSTP',l:'停止'},
+    {c:'KC_MPRV',l:'前の曲'},{c:'KC_MNXT',l:'次の曲'},
+  ]},
+  { id: 'rp', label: 'ワンショット・独自', keys: [
+    {c:'OSM(MOD_LSFT)',l:'1回だけ\nShift',s:'ワンショット'},{c:'OSM(MOD_LCTL)',l:'1回だけ\nCtrl',s:'ワンショット'},
+    {c:'OSM(MOD_LALT)',l:'1回だけ\nAlt',s:'ワンショット'},{c:'OSM(MOD_LGUI)',l:'1回だけ\nWin',s:'ワンショット'},
+    {c:'OSL(1)',l:'1回だけ\nL1',s:'ワンショット'},{c:'OSL(2)',l:'1回だけ\nL2',s:'ワンショット'},
+    {c:'OSL(3)',l:'1回だけ\nL3',s:'ワンショット'},{c:'OSL(4)',l:'1回だけ\nL4',s:'ワンショット'},
+    {c:'QK_USER_3',l:'精密モード',s:'押す間 CPI 400'},{c:'QK_USER_4',l:'OLED\n画面切替',s:'USB 側の画面'},
+  ]},
   { id: 'rgb', label: 'RGB', keys: [
     {c:'RGB_TOG',l:'RGB\nON/OFF'},{c:'RGB_MOD',l:'Mode+'},{c:'RGB_RMOD',l:'Mode-'},
     {c:'RGB_HUI',l:'Hue+'},{c:'RGB_HUD',l:'Hue-'},
@@ -1807,9 +1820,9 @@ function genCommonConfigH(c) {
 
 #define TAP_CODE_DELAY ${c.tap}
 #define DYNAMIC_KEYMAP_LAYER_COUNT 5
-#define DYNAMIC_KEYMAP_MACRO_COUNT 0  // Remap のマクロ機能は使わない（容量を空けるため）
-#define NO_ACTION_ONESHOT  // ワンショットキー（OSM・OSL）は使わない（容量を空けるため）
-#define KEYBALL_SCROLLSNAP_ENABLE 0  // スクロールは常に縦横自由（スナップ機能は使わない、容量を空けるため）
+#define DYNAMIC_KEYMAP_MACRO_COUNT 0  // Pro Micro 版用。RP2040 版は config_rp2040.h で外し、Remap のマクロ（16 個）を使える
+#define NO_ACTION_ONESHOT  // Pro Micro 版用。RP2040 版は config_rp2040.h で外し、ワンショットキー（OSM・OSL）を使える
+#define KEYBALL_SCROLLSNAP_ENABLE 0  // スクロールは常に縦横自由（スナップ機能は使わない）
 #ifdef OLED_ENABLE
 #define SPLIT_WPM_ENABLE          // 反対側の OLED の犬（Luna）に打鍵速度を送る
 #define SPLIT_MODS_ENABLE         // 反対側の OLED の犬（Luna）に Shift・Ctrl の状態を送る
@@ -2209,7 +2222,8 @@ led_config_t g_led_config = { {
 #endif
 
 #ifdef RGB_MATRIX_ENABLE
-${p.ll[0].m ? `void keyboard_post_init_user(void)
+${p.ll[0].m ? `layer_state_t layer_state_set_user(layer_state_t state); // 下で定義する関数を先に知らせる（RP2040 版のビルドに必要）
+void keyboard_post_init_user(void)
 {
   rgb_matrix_reload_from_eeprom();
   layer_state_set_user(layer_state); // 起動直後から L0 の LED 設定にする
@@ -3120,6 +3134,8 @@ const KT_SPECIAL = {
   QK_BOOT: 'Boot', QK_CLEAR_EEPROM: 'EEPROM消去', EEP_RST: 'EEPROM消去', KBC_SAVE: '設定保存', KBC_RST: '設定ﾘｾｯﾄ',
   CPI_I100: 'CPI+100', CPI_D100: 'CPI-100', CPI_I1K: 'CPI+1k', CPI_D1K: 'CPI-1k',
   SCRL_TO: 'ｽｸﾛｰﾙ切替', SCRL_MO: 'ｽｸﾛｰﾙ', SCRL_DVI: 'ｽｸﾛｰﾙ遅', SCRL_DVD: 'ｽｸﾛｰﾙ速',
+  KC_MUTE: 'ﾐｭｰﾄ', KC_VOLD: '音量-', KC_VOLU: '音量+', KC_MPLY: '再生', KC_MSTP: '停止', KC_MPRV: '前の曲', KC_MNXT: '次の曲',
+  QK_USER_3: '精密', QK_USER_4: 'OLED切替',
 };
 const KT_MOUSE = { KC_BTN1: 0, KC_MY_BTN1: 0, KC_BTN3: 1, KC_MY_BTN3: 1, KC_BTN2: 2, KC_MY_BTN2: 2 };
 
@@ -3129,6 +3145,8 @@ function ktLabel(kc) {
   if (!kc || kc === '_______' || kc === 'KC_TRNS') return { main: '▽' };
   if (KT_SPECIAL[kc]) return { main: KT_SPECIAL[kc] };
   if ((m = kc.match(/^MO\((\d)\)$/))) return { main: `L${m[1]}`, hold: '押す間' };
+  if ((m = kc.match(/^OSL\((\d)\)$/))) return { main: `L${m[1]}`, hold: '1回だけ' };
+  if ((m = kc.match(/^OSM\(MOD_[LR](SFT|CTL|ALT|GUI)\)$/))) return { main: { SFT: 'Shift', CTL: 'Ctrl', ALT: 'Alt', GUI: 'Win' }[m[1]], hold: '1回だけ' };
   if ((m = kc.match(/^LT\((\d),\s*(.+)\)$/))) return { main: ktLabel(m[2]).main, hold: `長押 L${m[1]}` };
   if ((m = kc.match(/^S\((.+)\)$/))) {
     const b = ktBase(m[1]);
@@ -3454,36 +3472,33 @@ function llRefresh() {
 }
 
 // ==== 想定容量 ====
-// 基準は「レイヤー別 LED が 1 件・追加エフェクトなし」の場合の値。2026-10-27 の設定（レイヤー別 LED 3 件、RAINBOW_MOVING_CHEVRON）の
-// 実測 28,380 バイト（QWERTY・大西に分けた形でも同じ）から、下の増減を引いて求めた。
-// 各項目の増減は、同じソースを手元でビルドして差を測った値（目安）。QWERTY と大西は別々のファームなので、容量もそれぞれ計算する
-// 2026-10-28 Remap のマクロ機能を外した（DYNAMIC_KEYMAP_MACRO_COUNT 0、実測 -944）ので、基準を 28124 → 27180 に下げた。
-// VIA なしの差もマクロ分がなくなるため -2778 → -1834（実測）
-// 2026-10-29 ワンショット・スクロールスナップ・マルチワイド・OLED の Key 行を外した（実測 -1,424、ビルド 26,022）。
-// 基準はシェブロンなし・レイヤー別 LED 3 件の実測 25,804 から 2 件分を引いた値。RGB/VIA/OLED なしの差も測り直した
-// 2026-10-29 反対側の OLED に犬の Luna（albion/oled_luna.h、WPM・左右の情報送信込み）を入れた（実測 +2,280、ビルド 28,302）。
-// OLED なしにすると Luna と WPM も外れるので、OLED なしの差は -6,150。RGB/VIA なしの差も測り直した
-// RP2040 版は LED エフェクトを全部入れているので、エフェクトを選んでも実際の大きさはほぼ変わらない。
-// 増減の値は Pro Micro での実測をそのまま目安に使う（RP2040 は 2MB あるので、ほぼ気にしなくてよい）
-// 2026-12-06 新しい QMK（594558ec）に切り替え、起動の不具合を直した版（実機で動作確認済み）の手元ビルド実測 72,904（.text + .data）
-// 2026-12-07 OLED の見直し（PR #29）と、USB ケーブルのまま書き込む機能（+1,320）を入れた版の手元ビルド実測 76,516（.text + .data）
+// 2026-12-07 RP2040 版（新しい QMK 594558ec、main 0f81f33 + PR #31）を手元でビルドして実測した値（.text + .data、QWERTY・大西とも同じ）。
+// 基準は今の設定（レイヤー別 LED 3 件、RGB マトリックス・OLED・VIA あり、RGBLIGHT なし）で 76,516 バイト。
+// エフェクトは44種類すべて入っているので、どれを選んでも大きさは変わらない（デフォルトをデジタルレインにしても 76,516 で確認）。
+// 実測（ツールが作るファイルでビルド）: VIA なし 72,104 / OLED なし 67,248 / RGB マトリックスなし 64,300 / RGB・OLED なし 47,968（足し算より -7,064）/
+//       3 つともなし 43,760（見積もりより約 200 大きい）/ RGBLIGHT 追加 79,308 / RGB マトリックスの代わりに RGBLIGHT 68,492 /
+//       レイヤー別 LED 0 件 76,420・2 件 76,492・4 件 76,524（1 件あたり約 16、0 件だけ -96）
 const SIZE_BASE = 76516;
-const SIZE_DELTA = { case: 24, rgbOff: -4422, viaOff: -1838, oledOff: -6150, rgblightOn: 2030 };
+const SIZE_BASE_CASES = 3;
+const SIZE_DELTA = { case: 16, noCase: -96, rgbOff: -12216, viaOff: -4412, oledOff: -9268, rgbOledOff: -7064,
+  rglWithRgb: 2792, rglNoRgb: 4192 };
 
 function sizeEstimate(p) {
   const items = [];
-  const rgb = ruleVal('tog-rgb') === 'yes';
+  const rgb = ruleVal('tog-rgb') === 'yes', oled = ruleVal('tog-oled') === 'yes';
   if (rgb) {
-    // RP2040 版はエフェクト44種類が全部入り（SIZE_BASE に含まれる）なので、選んだエフェクトの分は足さない
+    // エフェクト44種類は全部入り（SIZE_BASE に含まれる）なので、選んだエフェクトの分は足さない
     const cases = p.ll.filter(st => st.m).length;
-    if (cases !== 1) items.push({ t: `レイヤー別 LED ${cases} 件（基準は 1 件）`, b: (cases - 1) * SIZE_DELTA.case, led: true });
+    if (cases !== SIZE_BASE_CASES) items.push({ t: `レイヤー別 LED ${cases} 件（基準は ${SIZE_BASE_CASES} 件）`,
+      b: cases ? (cases - SIZE_BASE_CASES) * SIZE_DELTA.case : SIZE_DELTA.noCase, led: true });
   } else {
     items.push({ t: 'RGB マトリックスなし（LED 設定は使われない）', b: SIZE_DELTA.rgbOff });
   }
   if (ruleVal('tog-via') === 'no') items.push({ t: 'VIA なし（Remap でのキー変更ができなくなる）', b: SIZE_DELTA.viaOff });
-  if (ruleVal('tog-oled') === 'no') items.push({ t: 'OLED なし（画面表示と反対側の犬 Luna がなくなる）', b: SIZE_DELTA.oledOff });
-  if (ruleVal('tog-rgl') === 'yes') items.push({ t: 'RGBLIGHT あり', b: SIZE_DELTA.rgblightOn,
-    note: 'RGB マトリックスと RGBLIGHT は同時に使えません' });
+  if (!oled) items.push({ t: 'OLED なし（画面表示と反対側の犬 Luna がなくなる）', b: SIZE_DELTA.oledOff });
+  if (!rgb && !oled) items.push({ t: 'RGB マトリックスと OLED の両方なし（左右の情報送信なども外れる）', b: SIZE_DELTA.rgbOledOff });
+  if (ruleVal('tog-rgl') === 'yes') items.push({ t: 'RGBLIGHT あり', b: rgb ? SIZE_DELTA.rglWithRgb : SIZE_DELTA.rglNoRgb,
+    note: rgb ? 'RGB マトリックスと RGBLIGHT は同じ LED を取り合うので、両方 yes はおすすめしません（どちらか一方に）' : '' });
   return { total: SIZE_BASE + items.reduce((a, it) => a + it.b, 0), items };
 }
 
@@ -3506,12 +3521,12 @@ function renderSize() {
     const { total, items } = est[n];
     const notes = items.filter(it => it.note).map(it => `<div class="bad">⚠ ${it.note}</div>`).join('');
     return `<div style="margin-top:6px"><b>${PROF[n].name}（${PROF[n].keymap}）</b></div>` +
-      `<table><tr><td>基準（レイヤー別 LED 1 件・追加エフェクトなし）</td><td>${SIZE_BASE.toLocaleString()}</td></tr>` +
+      `<table><tr><td>基準（今の設定: レイヤー別 LED 3 件・RGB マトリックス／OLED／VIA あり）</td><td>${SIZE_BASE.toLocaleString()}</td></tr>` +
       items.map(it => `<tr><td>${it.t}</td><td>${sign(it.b)}</td></tr>`).join('') +
       `<tr><td><b>想定合計</b></td><td><b>${total.toLocaleString()}</b></td></tr></table>` + notes;
   }).join('') +
     `<div>QWERTY と大西は別々のファームなので、容量もそれぞれです。書き込める上限は ${FLASH_APP_MAX.toLocaleString()} バイト（QMK が使う 2MB から設定の保存場所を除いた量。ボード自体は 4MB）。` +
-    `増減の値は Pro Micro での実測を目安に使っています。RP2040 では上限の数%しか使わないので、容量はほぼ気にしなくて大丈夫です。</div>`;
+    `値は RP2040 版を実際にビルドして測ったものです（2026-12-07）。上限の約4%しか使わないので、容量はほぼ気にしなくて大丈夫です。</div>`;
 }
 
 // config.h に ENABLE_RGB_MATRIX_xxx を足す必要があるエフェクト（デフォルトモードも含む）

@@ -6,9 +6,9 @@
 
 #define TAP_CODE_DELAY 5
 #define DYNAMIC_KEYMAP_LAYER_COUNT 5
-#define DYNAMIC_KEYMAP_MACRO_COUNT 0  // Remap のマクロ機能は使わない（容量を空けるため）
-#define NO_ACTION_ONESHOT  // ワンショットキー（OSM・OSL）は使わない（容量を空けるため）
-#define KEYBALL_SCROLLSNAP_ENABLE 0  // スクロールは常に縦横自由（スナップ機能は使わない、容量を空けるため）
+#define DYNAMIC_KEYMAP_MACRO_COUNT 0  // Pro Micro 版用。RP2040 版は config_rp2040.h で外し、Remap のマクロ（16 個）を使える
+#define NO_ACTION_ONESHOT  // Pro Micro 版用。RP2040 版は config_rp2040.h で外し、ワンショットキー（OSM・OSL）を使える
+#define KEYBALL_SCROLLSNAP_ENABLE 0  // スクロールは常に縦横自由（スナップ機能は使わない）
 #ifdef OLED_ENABLE
 #define SPLIT_WPM_ENABLE          // 反対側の OLED の犬（Luna）に打鍵速度を送る
 #define SPLIT_MODS_ENABLE         // 反対側の OLED の犬（Luna）に Shift・Ctrl の状態を送る

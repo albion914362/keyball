@@ -86,12 +86,13 @@ static void alb_sync_handler(uint8_t in_len, const void *in, uint8_t out_len, vo
   if (out_len >= sizeof(uint32_t)) memcpy(out, &alb_total_saved, sizeof(uint32_t)); // 反対側の保存値を返す
 }
 
-static bool alb_led_lit(uint8_t i) { return alb_state.mask[i >> 3] & (1 << (i & 7)); }
+static inline bool alb_led_lit(uint8_t i) { return alb_state.mask[i >> 3] & (1 << (i & 7)); }
 
 // レイヤーで使うキー（透過・未割り当て以外）の LED を求める（USB 側）
 static void alb_update_mask(uint8_t layer)
 {
   memset(alb_state.mask, 0, sizeof(alb_state.mask));
+#ifdef RGB_MATRIX_ENABLE  // LED なし（RGB_MATRIX_ENABLE = no）でもビルドできるように
   for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
     for (uint8_t col = 0; col < MATRIX_COLS; col++) {
       uint8_t led = g_led_config.matrix_co[row][col];
@@ -100,6 +101,9 @@ static void alb_update_mask(uint8_t layer)
       if (kc != KC_TRNS && kc != KC_NO) alb_state.mask[led >> 3] |= 1 << (led & 7);
     }
   }
+#else
+  (void)layer;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -159,7 +163,9 @@ void keyboard_post_init_user(void)
   alb_total_save_timer = timer_read32();
   alb_state.keys_total = alb_total_saved;
   if (!is_keyboard_master()) transaction_register_rpc(ALBION_SYNC, alb_sync_handler);
+#ifdef RGB_MATRIX_ENABLE  // Pro Micro 版の keymap.c は LED ありのときだけ keyboard_post_init_user を持つ
   base_keyboard_post_init_user();
+#endif
 }
 
 layer_state_t layer_state_set_user(layer_state_t state)
