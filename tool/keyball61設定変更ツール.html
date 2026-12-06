@@ -1249,7 +1249,6 @@ input[type=text]:focus { border-color: var(--accent); }
         <li>ビルドには数分かかります。終わるとこの下に Actions の画面へのリンクが出ます。リンク先の <strong>Artifacts</strong> から <code>keyball61-albion_qwerty_rp-firmware</code>（左用）・<code>keyball61-albion_onishi_rp-firmware</code>（右用）をダウンロードし、zip を展開します。設定は albion_qwerty・albion_onishi に置き、RP2040 用（_rp）はそれをそのまま読み込んでビルドします。</li>
         <li>中の .uf2 を「書き込み (.uf2)」画面の左用・右用の欄にそれぞれドラッグして書き込みます。</li>
       </ol>
-      <div class="flash-side-usb" id="rp-build-note">⚠ RP2040 版を GitHub でビルドする仕組みは、PR #25 をマージすると使えるようになります。それまでは、共有フォルダの .uf2 を「書き込み (.uf2)」画面で書き込んでください。</div>
       <div class="gh-targets" id="gh-targets">
         <label><input type="radio" name="gh-target" value="qwerty"> QWERTY だけ（左）</label>
         <label><input type="radio" name="gh-target" value="onishi"> 大西だけ（右）</label>
