@@ -57,6 +57,15 @@ jobs:
     - name: Compile and link
       run: qmk compile -j 4 -kb keyball/${{ inputs.keyboard }} -km ${{ inputs.keymap }}
 
+    - name: Name RP2040 firmware like the Pro Micro one
+      # Pro Micro 版と同じ名前の付け方にする（keyball_keyball61_albion_qwerty_rp.uf2 → keyball_keyball61_albion_qwerty.uf2）
+      if: ${{ inputs.rp2040 }}
+      run: |
+        cd __qmk__
+        for f in *_rp.uf2 ; do
+          if [ -e "$f" ]; then mv -v "$f" "${f%_rp.uf2}.uf2"; fi
+        done
+
     - name: Archive built firmware
       uses: actions/upload-artifact@v7
       with:
