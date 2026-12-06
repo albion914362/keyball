@@ -22,6 +22,8 @@ jobs:
 
     uses: ./.github/workflows/build-firmware.yml
     with:
-      qmk_version: '0.22.14'
+      # キーマップ名が _rp で終わるものは RP2040 版（新しい QMK）でビルドする
+      qmk_version: ${{ endsWith(inputs.keymap, '_rp') && '594558ec7b9ac1963870447778426682065e0d20' || '0.22.14' }}
       keyboard:    ${{ inputs.keyboard }}
       keymap:      ${{ inputs.keymap }}
+      rp2040:      ${{ endsWith(inputs.keymap, '_rp') }}

@@ -7,6 +7,7 @@ on:
       - 'qmk_firmware/keyboards/keyball/**.c'
       - 'qmk_firmware/keyboards/keyball/**.h'
       - 'qmk_firmware/keyboards/keyball/**.json'
+      - 'qmk_firmware/rp2040_newqmk/**'
       - '.github/**.yml'
     tags-ignore:
       - '*'
@@ -19,6 +20,7 @@ on:
       - 'qmk_firmware/keyboards/keyball/**.c'
       - 'qmk_firmware/keyboards/keyball/**.h'
       - 'qmk_firmware/keyboards/keyball/**.json'
+      - 'qmk_firmware/rp2040_newqmk/**'
       - '.github/**.yml'
 
   workflow_call: {}
@@ -38,11 +40,26 @@ jobs:
       keyboard:    ${{ matrix.keyboard }}
       keymap:      ${{ matrix.keymap }}
 
+  build-rp2040:
+
+    strategy:
+      matrix:
+        keyboard: [ keyball61 ]
+        keymap: [ albion_qwerty_rp, albion_onishi_rp ]
+
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      qmk_version: '594558ec7b9ac1963870447778426682065e0d20'
+      keyboard:    ${{ matrix.keyboard }}
+      keymap:      ${{ matrix.keymap }}
+      rp2040:      true
+
   check-size:
     name: Check size
     runs-on: ubuntu-22.04
     needs:
     - build
+    - build-rp2040
 
     steps:
 
@@ -56,4 +73,7 @@ jobs:
         for f in *.hex ; do
           cut -c 2,3 $f | awk '{s+=strtonum("0x" $1)}END{printf "%5d/28672 (%2d%%, %5d bytes free) ",s,s*100/28672,28672-s}'
           echo $f
+        done
+        for f in *.uf2 ; do
+          printf "%7d bytes (RP2040) %s\n" $(( $(stat -c %s $f) / 2 )) $f
         done
