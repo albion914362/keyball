@@ -1284,7 +1284,7 @@ input[type=text]:focus { border-color: var(--accent); }
     <div class="card-header"><span class="card-title">書き込みの手順</span><span class="card-file">UF2 / RPI-RP2</span></div>
     <div class="card-body">
       <ol class="flash-steps">
-        <li>左には QWERTY 用（<code>albion_qwerty_rp</code>）、右には大西用（<code>albion_onishi_rp</code>）の .uf2 を、下の欄にそれぞれ入れます。ファイル名が欄と合わないときは書き込みを止めます。</li>
+        <li>左には QWERTY 用（<code>keyball_keyball61_albion_qwerty.uf2</code>）、右には大西用（<code>keyball_keyball61_albion_onishi.uf2</code>） を、下の欄にそれぞれ入れます。ファイル名が欄と合わないときは書き込みを止めます。</li>
         <li>書き込む側に USB をさします（TRRS はつないだままで大丈夫です）。</li>
         <li>キーボードを書き込みモードにします。L3 の <code>Boot</code> キー（かな長押し＋左下 or 右下）を押すか、基板のリセットボタンを<strong>素早く2回</strong>押します。<br>
           <small>換装して初めて書き込むときは、RP2040 ボードの BOOT ボタンを押しながら USB をさします。</small></li>
@@ -1297,14 +1297,14 @@ input[type=text]:focus { border-color: var(--accent); }
 
   <div class="flash-sides">
     <div class="card">
-      <div class="card-header"><span class="card-title">左（QWERTY 配列）</span><span class="card-file">albion_qwerty_rp</span></div>
+      <div class="card-header"><span class="card-title">左（QWERTY 配列）</span><span class="card-file">albion_qwerty</span></div>
       <div class="card-body">
         <label class="import-drop" id="drop-hex-left"
           ondragover="event.preventDefault();this.classList.add('dragover')"
           ondragleave="this.classList.remove('dragover')"
           ondrop="event.preventDefault();this.classList.remove('dragover');loadUf2File(event.dataTransfer.files[0], 'left')">
           <span class="import-drop-icon">📦</span>
-          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_qwerty_rp.uf2）</span>
+          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_qwerty.uf2）</span>
           <input type="file" accept=".uf2" onchange="loadUf2File(this.files[0], 'left')">
         </label>
         <div class="flash-fileinfo" id="hex-info-left"></div>
@@ -1316,14 +1316,14 @@ input[type=text]:focus { border-color: var(--accent); }
       </div>
     </div>
     <div class="card">
-      <div class="card-header"><span class="card-title">右（大西配列）</span><span class="card-file">albion_onishi_rp</span></div>
+      <div class="card-header"><span class="card-title">右（大西配列）</span><span class="card-file">albion_onishi</span></div>
       <div class="card-body">
         <label class="import-drop" id="drop-hex-right"
           ondragover="event.preventDefault();this.classList.add('dragover')"
           ondragleave="this.classList.remove('dragover')"
           ondrop="event.preventDefault();this.classList.remove('dragover');loadUf2File(event.dataTransfer.files[0], 'right')">
           <span class="import-drop-icon">📦</span>
-          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_onishi_rp.uf2）</span>
+          <span class="import-drop-label">クリックまたはドラッグ&amp;ドロップ<br>（keyball_keyball61_albion_onishi.uf2）</span>
           <input type="file" accept=".uf2" onchange="loadUf2File(this.files[0], 'right')">
         </label>
         <div class="flash-fileinfo" id="hex-info-right"></div>
@@ -2528,7 +2528,7 @@ function parseUf2(buf) {
   return { image: u8, size: maxAddr, blocks };
 }
 
-// ファイル名に、その側のキーマップ名（albion_qwerty_rp / albion_onishi_rp）が入っているかを確かめる。
+// ファイル名に、その側のキーマップ名（albion_qwerty / albion_onishi。Pro Micro 版と同じ名前の付け方）が入っているかを確かめる。
 // 違うときは書き込めないようにして、「それでも書き込めるようにする」ボタンを出す
 async function loadUf2File(file, side) {
   const info = document.getElementById('hex-info-' + side);
@@ -2545,9 +2545,9 @@ async function loadUf2File(file, side) {
     const me = PROF[FLASH_SIDE[side]], otherSide = side === 'left' ? 'right' : 'left', other = PROF[FLASH_SIDE[otherSide]];
     const head = `${file.name}\n  ${size.toLocaleString()} バイト（容量の ${pct}%、${blocks} ブロック）`;
     let warn = '';
-    if (file.name.includes(me.build)) warn = '';
-    else if (file.name.includes(other.build)) warn = `これは${other.side}（${other.name}）用のファイルです。${me.side}には ${me.build} の .uf2 を入れてください`;
-    else warn = `ファイル名に ${me.build} が含まれていません。${me.side}（${me.name}）用のファイルか確認してください`;
+    if (file.name.includes(me.keymap)) warn = '';
+    else if (file.name.includes(other.keymap)) warn = `これは${other.side}（${other.name}）用のファイルです。${me.side}には keyball_keyball61_${me.keymap}.uf2 を入れてください`;
+    else warn = `ファイル名に ${me.keymap} が含まれていません。${me.side}（${me.name}）用のファイルか確認してください`;
     if (!warn && !/keyball61/i.test(file.name)) warn = 'ファイル名に keyball61 が含まれていません。Keyball61 用か確認してください';
     if (warn) {
       info.className = 'flash-fileinfo warn';
@@ -2565,7 +2565,7 @@ async function loadUf2File(file, side) {
 }
 function flashForce(side) {
   const me = PROF[FLASH_SIDE[side]];
-  if (!hexImages[side] || !confirm(`ファイル名が ${me.build} と合っていませんが、${me.side}（${me.name}）に書き込めるようにしますか？\n左右を間違えると、配列が入れ替わります。`)) return;
+  if (!hexImages[side] || !confirm(`ファイル名が ${me.keymap} と合っていませんが、${me.side}（${me.name}）に書き込めるようにしますか？\n左右を間違えると、配列が入れ替わります。`)) return;
   document.getElementById('flash-force-' + side).style.display = 'none';
   document.getElementById('hex-info-' + side).textContent += '\n→ 確認のうえ、書き込めるようにしました';
   document.getElementById('flash-btn-' + side).disabled = !('showDirectoryPicker' in window);
