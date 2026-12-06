@@ -146,7 +146,10 @@ bool pmw3360_init(void) {
     spi_init();
     setPinOutput(PMW3360_NCS_PIN);
     // reboot
-    pmw3360_spi_start();
+    // RP2040(ChibiOS) では spi_start() がバスの排他ロックを取るため、ここで先に
+    // spi_start() すると reg_write/reg_read 内の spi_start() が二重ロックで止まり、
+    // 起動途中で固まる。reg_write/reg_read は各自で start/stop するので不要。
+    // （keyball-rp2040-firmware と同じ直し方）
     pmw3360_reg_write(pmw3360_Power_Up_Reset, 0x5a);
     wait_ms(50);
     // read five registers of motion and discard those values
@@ -160,7 +163,6 @@ bool pmw3360_init(void) {
     // check product ID and revision ID
     uint8_t pid = pmw3360_reg_read(pmw3360_Product_ID);
     uint8_t rev = pmw3360_reg_read(pmw3360_Revision_ID);
-    spi_stop();
     return pid == 0x42 && rev == 0x01;
 }
 
