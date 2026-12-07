@@ -12,6 +12,7 @@
 #include "hardware/flash.h"
 #include "hardware/sync.h"
 #include "hardware/structs/watchdog.h"
+#include "hardware/structs/psm.h"
 #include "hardware/regs/m0plus.h"
 #include "hardware/regs/addressmap.h"
 #include "pico/bootrom.h"
@@ -81,8 +82,11 @@ static void __no_inline_not_in_flash_func(alb_fwu_apply_ram)(uint32_t size)
   alb_fwu_rom.exit_xip();
   ALB_FWU_APPLY_BODY(size, alb_fwu_buf);
   alb_fwu_rom.flush();
-  // 再起動（NVIC_SystemReset と同じ）
-  *(volatile uint32_t *)(PPB_BASE + M0PLUS_AIRCR_OFFSET) = 0x05FA0004u;
+  // チップ全体を再起動する（RPI-RP2 ドライブで書き込んだあとと同じ。CPU だけの再起動だと SPI などの周辺回路が
+  // 前の状態のまま残り、トラックボールが動かないことがあった）。ウォッチドッグで発振回路以外をすべてリセットする
+  psm_hw->wdsel = PSM_WDSEL_BITS & ~(PSM_WDSEL_ROSC_BITS | PSM_WDSEL_XOSC_BITS);
+  watchdog_hw->scratch[4] = 0;                       // ROM に「ふつうに起動」させる
+  watchdog_hw->ctrl |= WATCHDOG_CTRL_TRIGGER_BITS;
   for (;;) {}
 }
 
