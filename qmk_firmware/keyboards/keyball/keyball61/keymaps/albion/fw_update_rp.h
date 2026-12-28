@@ -12,6 +12,7 @@
 #include "hardware/flash.h"
 #include "hardware/sync.h"
 #include "hardware/structs/watchdog.h"
+#include "hardware/structs/psm.h"
 #include "hardware/regs/m0plus.h"
 #include "hardware/regs/addressmap.h"
 #include "pico/bootrom.h"
@@ -67,11 +68,32 @@ static void __no_inline_not_in_flash_func(alb_fwu_apply_copy)(uint32_t *dst, uin
   alb_fwu_rom.exit_xip();
 }
 
+// 4KB 書いたあと読み返して確かめ、違っていたら消して書き直す（3 回まで）
+static uint32_t alb_fwu_vbuf[ALB_FWU_SECTOR / 4];
+static void __no_inline_not_in_flash_func(alb_fwu_apply_program)(uint32_t off, const uint32_t *buf)
+{
+  for (uint8_t t = 0; t < 3; t++) {
+    if (t) alb_fwu_rom.erase(off, ALB_FWU_SECTOR, 1u << 16, 0xD8);
+    alb_fwu_rom.program(off, (const uint8_t *)buf, ALB_FWU_SECTOR);
+    alb_fwu_rom.flush();
+    alb_fwu_rom.enter_xip();
+    const volatile uint32_t *p = (const volatile uint32_t *)(XIP_NOCACHE_NOALLOC_BASE + off);
+    bool same = true;
+    for (uint32_t i = 0; i < ALB_FWU_SECTOR / 4; i++) {
+      alb_fwu_vbuf[i] = p[i];
+      if (alb_fwu_vbuf[i] != buf[i]) same = false;
+    }
+    alb_fwu_rom.connect();
+    alb_fwu_rom.exit_xip();
+    if (same) return;
+  }
+}
+
 #undef  ALB_FWU_APPLY_ERASE
 #undef  ALB_FWU_APPLY_PROGRAM
 #undef  ALB_FWU_APPLY_COPY
 #define ALB_FWU_APPLY_ERASE(off)        alb_fwu_rom.erase((off), ALB_FWU_SECTOR, 1u << 16, 0xD8)
-#define ALB_FWU_APPLY_PROGRAM(off, buf) alb_fwu_rom.program((off), (const uint8_t *)(buf), ALB_FWU_SECTOR)
+#define ALB_FWU_APPLY_PROGRAM(off, buf) alb_fwu_apply_program((off), (buf))
 #define ALB_FWU_APPLY_COPY(buf, off)    alb_fwu_apply_copy((buf), (off))
 
 static void __no_inline_not_in_flash_func(alb_fwu_apply_ram)(uint32_t size)
@@ -81,8 +103,11 @@ static void __no_inline_not_in_flash_func(alb_fwu_apply_ram)(uint32_t size)
   alb_fwu_rom.exit_xip();
   ALB_FWU_APPLY_BODY(size, alb_fwu_buf);
   alb_fwu_rom.flush();
-  // 再起動（NVIC_SystemReset と同じ）
-  *(volatile uint32_t *)(PPB_BASE + M0PLUS_AIRCR_OFFSET) = 0x05FA0004u;
+  // チップ全体を再起動する（RPI-RP2 ドライブで書き込んだあとと同じ。CPU だけの再起動だと SPI などの周辺回路が
+  // 前の状態のまま残り、トラックボールが動かないことがあった）。ウォッチドッグで発振回路以外をすべてリセットする
+  psm_hw->wdsel = PSM_WDSEL_BITS & ~(PSM_WDSEL_ROSC_BITS | PSM_WDSEL_XOSC_BITS);
+  watchdog_hw->scratch[4] = 0;                       // ROM に「ふつうに起動」させる
+  watchdog_hw->ctrl |= WATCHDOG_CTRL_TRIGGER_BITS;
   for (;;) {}
 }
 
